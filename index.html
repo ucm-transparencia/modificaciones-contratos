@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modificaciones de Contratos — UCM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --rojo:      #b71234;
+  --rojo-dark: #8b0d27;
+  --rojo-lite: #f5e6ea;
+  --rojo-pale: #fef7f8;
+  --gris:      #1a1a2e;
+  --gris-m:    #64748b;
+  --gris-c:    #f1f5f9;
+  --borde:     #e2e8f0;
+  --blanco:    #ffffff;
+  --radio:     8px;
+  --fn:        'IBM Plex Sans', system-ui, sans-serif;
+  --fm:        'IBM Plex Mono', monospace;
+  --tr:        .18s cubic-bezier(.4,0,.2,1);
+  --sh:        0 4px 24px rgba(0,0,0,.08);
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--fn);background:#f0f2f5;color:var(--gris);min-height:100vh;padding:16px;line-height:1.5;font-size:14px}
+
+.container{max-width:1200px;margin:0 auto;background:var(--blanco);border-radius:12px;box-shadow:var(--sh);overflow:hidden}
+
+/* HEADER */
+.header{background:linear-gradient(135deg,var(--rojo) 0%,var(--rojo-dark) 100%);color:var(--blanco);padding:14px 28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.header-icon{width:38px;height:38px;background:rgba(255,255,255,.18);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.header h1{font-size:16px;font-weight:600;line-height:1.2}
+.header h1 span{display:block;font-size:11px;font-weight:400;opacity:.7;margin-top:2px}
+
+/* CONTROLS */
+.controls-bar{padding:10px 28px;background:var(--blanco);border-bottom:2px solid var(--borde);display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ctrl-group{display:flex;flex-direction:column;gap:3px}
+.ctrl-group label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--gris-m)}
+.ctrl-group input{border:1.5px solid var(--borde);border-radius:6px;padding:7px 10px;font-size:13px;font-family:var(--fn);font-weight:500;color:var(--gris);background:var(--blanco);min-width:220px;transition:border-color var(--tr)}
+.ctrl-group input:hover,.ctrl-group input:focus{border-color:var(--rojo);outline:none}
+.search-wrap{position:relative}
+.search-wrap svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--gris-m)}
+.search-wrap input{padding-left:30px!important}
+.export-group{display:flex;gap:8px;margin-left:auto;align-items:flex-end}
+.export-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border:none;border-radius:6px;font-weight:600;font-size:12px;cursor:pointer;transition:all var(--tr);font-family:var(--fn);color:var(--blanco);white-space:nowrap}
+.export-btn:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.2)}
+.export-btn.xlsx{background:#1D6F42}
+.export-btn.csv{background:#2563eb}
+
+/* YEAR TABS */
+.year-tab-bar{display:flex;gap:6px;padding:14px 28px 0;flex-wrap:wrap}
+.ytab{padding:7px 18px;border:1.5px solid var(--borde);border-bottom:none;border-radius:8px 8px 0 0;background:var(--gris-c);color:var(--gris-m);font-family:var(--fn);font-size:13px;font-weight:600;cursor:pointer;transition:all var(--tr)}
+.ytab:hover{background:var(--rojo-lite);color:var(--rojo)}
+.ytab.act{background:var(--blanco);color:var(--rojo);border-color:var(--borde);border-bottom-color:var(--blanco);position:relative;z-index:1}
+.year-divider{border-top:1.5px solid var(--borde);margin:0 28px;position:relative;top:-1px}
+
+/* MAIN */
+.main{padding:20px 28px 40px}
+
+/* STATS */
+.stats-bar{display:flex;gap:16px;padding:12px 0 14px;flex-wrap:wrap;border-bottom:1px solid var(--borde);margin-bottom:16px}
+.stat-card{display:flex;flex-direction:column;gap:2px}
+.stat-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--gris-m)}
+.stat-value{font-size:15px;font-weight:700;color:var(--gris);font-family:var(--fm)}
+
+/* SEC HDR */
+.sec-hdr{margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid var(--rojo-lite);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sec-hdr h2{font-size:15px;font-weight:700;color:var(--rojo-dark)}
+.sec-meta{font-size:11px;color:var(--gris-m);font-style:italic}
+
+/* TABLE */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radio);border:1px solid var(--borde)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:var(--blanco)}
+thead tr{background:linear-gradient(135deg,var(--rojo) 0%,var(--rojo-dark) 100%);color:var(--blanco)}
+thead th{padding:9px 10px;text-align:left;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;cursor:pointer;user-select:none}
+thead th:hover{background:rgba(255,255,255,.1)}
+thead th .sort-icon{opacity:.5;margin-left:4px;font-size:10px}
+thead th.sorted-asc .sort-icon::after{content:'↑';opacity:1}
+thead th.sorted-desc .sort-icon::after{content:'↓';opacity:1}
+thead th:not(.sorted-asc):not(.sorted-desc) .sort-icon::after{content:'↕'}
+tbody tr{border-bottom:1px solid var(--borde);transition:background var(--tr)}
+tbody tr:hover{background:var(--rojo-pale)}
+tbody tr:nth-child(even){background:#fafbfc}
+tbody tr:nth-child(even):hover{background:var(--rojo-pale)}
+td{padding:7px 10px;vertical-align:top}
+.col-num{text-align:right;color:var(--gris-m);font-family:var(--fm);font-size:11px;width:32px;white-space:nowrap}
+.col-exp{font-family:var(--fm);font-size:11px;color:var(--gris-m);white-space:nowrap}
+.col-desc{min-width:260px;max-width:400px;line-height:1.45}
+.col-plazo{white-space:nowrap;font-size:12px;color:var(--gris-m)}
+.col-importe{white-space:nowrap;font-family:var(--fm);font-size:12px;font-weight:600;color:var(--rojo-dark)}
+.col-tipo{white-space:nowrap}
+.col-unidad{font-size:11px;color:var(--gris-m);max-width:180px}
+.col-cif{font-family:var(--fm);font-size:11px;color:var(--gris-m);white-space:nowrap}
+.badge{display:inline-block;padding:1px 7px;border-radius:8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap}
+.badge-servicios{background:#fef9c3;color:#854d0e}
+.badge-suministros{background:#dbeafe;color:#1e40af}
+.badge-obras{background:#f3e8ff;color:#6b21a8}
+
+/* PAGINATION */
+.pagination-wrap{display:flex;align-items:center;justify-content:space-between;padding:10px 0 2px;flex-wrap:wrap;gap:8px}
+.pagination-info{font-size:12px;color:var(--gris-m)}
+.pagination{display:flex;align-items:center;gap:4px}
+.page-btn{min-width:30px;height:30px;border:1.5px solid var(--borde);border-radius:6px;background:var(--blanco);font-size:12px;font-family:var(--fn);font-weight:500;color:var(--gris);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--tr);padding:0 6px}
+.page-btn:hover{border-color:var(--rojo);color:var(--rojo)}
+.page-btn.active{background:var(--rojo);border-color:var(--rojo);color:#fff;font-weight:700}
+.page-btn:disabled{opacity:.35;cursor:not-allowed}
+.page-size-select{border:1.5px solid var(--borde);border-radius:6px;padding:5px 22px 5px 8px;font-size:12px;font-family:var(--fn);color:var(--gris);background:var(--blanco);cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23495057' stroke-width='1.3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center}
+.page-size-select:focus{border-color:var(--rojo);outline:none}
+.empty-row td{text-align:center;color:var(--gris-m);padding:28px;font-style:italic}
+
+/* FOOTER */
+.footer{background:var(--gris-c);border-top:1px solid var(--borde);padding:14px 28px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.footer-text{font-size:11px;color:var(--gris-m);line-height:1.6}
+.footer-text a{color:var(--rojo-dark);text-decoration:underline;text-decoration-color:rgba(183,18,52,.3)}
+.footer-text a:hover{text-decoration-color:var(--rojo)}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-icon">📋</div>
+    <h1>Modificaciones de Contratos
+      <span>Universidad Complutense de Madrid · Ejercicios 2020/2021–2025</span>
+    </h1>
+  </div>
+
+  <div class="controls-bar">
+    <div class="ctrl-group">
+      <label>Búsqueda</label>
+      <div class="search-wrap">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="searchInput" type="text" placeholder="Expediente, descripción, importe…" oninput="onSearch()">
+      </div>
+    </div>
+    <div class="export-group">
+      <button class="export-btn xlsx" onclick="downloadExcel()">
+        <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M14 4.5V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2h5.5L14 4.5zm-3 0A1.5 1.5 0 0 1 9.5 3V1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V4.5h-2z"/></svg>
+        Descargar Excel
+      </button>
+      <button class="export-btn csv" onclick="downloadCSV()">
+        <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+        Descargar CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="year-tab-bar" id="yearTabs"></div>
+  <div class="year-divider"></div>
+
+  <div class="main" id="mainContent"></div>
+
+  <div class="footer">
+    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" style="flex-shrink:0;color:var(--gris-m)"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+    <p class="footer-text">
+      Información facilitada por la
+      <a href="https://www.ucm.es/directorio/?eid=1003" target="_blank" rel="noopener">Dirección de la Contratación Administrativa</a>
+      · Universidad Complutense de Madrid
+    </p>
+  </div>
+
+</div>
+<script>
+const DATA = {"2020/2021": [{"Num_ord": "1", "Num_exp": "2019/003776", "Anualidad": "2020", "Importe": "10.780,00 euros (IVA EXCLUIDO)", "Descripcion": "SERVICIO DE USO BLACKBOARD OPEN LMS EN LA UCM"}, {"Num_ord": "2", "Num_exp": "2018/000206", "Anualidad": "2020", "Importe": "1.200,000 euros (IVA EXCLUIDO)", "Descripcion": "SUMINISTRO DE LICENCIA DE USO CON EL SOPORTE DE GESTIÓN DE PROYECTOS E INCIDENCIAS JIRA SOFTWARE DATA CENTER Y LICENCIA DE LOS COMPLEMENTOS BOB SWIFT ATLASSIAN ADD-ONS-CREATE ON TRANSITION Y BOB SWIFT ATLASSIAN ADD-ONS-UPDATE ON TRANSITION PARA LA UNIVERSIDAD COMPLUTENSE DE MADRID"}, {"Num_ord": "3", "Num_exp": "2019/001269", "Anualidad": "2020/2021", "Importe": "2.908.956,89 euros (IVA EXCLUIDO)", "Descripcion": "SERVICIO DE LIMPIEZA, REPOSICIÓN Y MANTENIMIENTO DE RECIPIENTES HIGIÉNICO- SANITARIOS, BACTERIOSTÁTICOS Y GESTIÓN DE RESIDUOS EN LOS EDIFICIOS DE LA UNIVERSIDAD COMPLUTENSE DE MADRID (LOTES 1,2,3,4)"}, {"Num_ord": "4", "Num_exp": "2018/000550", "Anualidad": "2021", "Importe": "9.665,60 euros (IVA EXCLUIDO)", "Descripcion": "SUMINISTRO MEDIANTE ARRENDAMIENTO SIN OPCIÓN A COMPRA DE UNA RED DE DESFIBRILADORES SEMIAUTOMÁTICOS (DESA) EN LAS INSTALACIONES DE LA UNIVERSIDAD COMPLUTENSE DE MADRID"}, {"Num_ord": "5", "Num_exp": "2019/000006", "Anualidad": "2021", "Importe": "3.705,00 euros (IVA EXCLUIDO)", "Descripcion": "SUMINISTRO Y DISTRIBUCIÓN DE IMPRESOS Y MATERIAL ESPECÍFICO DE IMPRENTA PARA EL DESARROLLO DE LA EVALUACIÓN DE ACCESO A LA UNIVERSIDAD-EvAU- (LOTES 1 Y 2) Y EL PROCESO DE PREINSCRIPCIÓN Y MATRÍCULA EN LA UNIVERSIDAD COMPLUTENSE DE MADRID"}, {"Num_ord": "6", "Num_exp": "2019/002475", "Anualidad": "2021", "Importe": "11.250,00 euros (IVA EXCLUIDO)", "Descripcion": "SUMINISTRO Y GESTIÓN DE LICENCIAS DE USO DE LA PLATAFORMA DE DETECCIÓN DE PLAGIO UNICHECK"}, {"Num_ord": "7", "Num_exp": "2019/001269", "Anualidad": "2021/2022", "Importe": "2.974.794,96 euros (IVA EXCLUIDO)", "Descripcion": "SERVICIO DE LIMPIEZA, REPOSICIÓN Y MANTENIMIENTO DE RECIPIENTES HIGIÉNICO- SANITARIOS, BACTERIOSTÁTICOS Y GESTIÓN DE RESIDUOS EN LOS EDIFICIOS DE LA UNIVERSIDAD COMPLUTENSE DE MADRID (LOTES 1,2,3,4)"}, {"Num_ord": "8", "Num_exp": "2021/005563", "Anualidad": "2021", "Importe": "SIN INCREMENTO", "Descripcion": "EL CONTRATO BASADO EN EL AM 19/46 (ADHESIÓN AL CSUC) DE SUMINISTRO DE EQUIPAMIENTO AUDIOVISUAL PARA AULAS DE APRENDIZAJE ACTIVO. LOTE 1"}], "2022": [{"Num_ord": "1", "Num_exp": "2018/000254", "Plazo": "2022", "Importe": "23.212,20 euros (IVA excluido)", "Descripcion": "Servicios de Telefonía Fija, Telefonía Móvil y Enlaces de Datos para la Universidad Complutense de Madrid"}, {"Num_ord": "2", "Num_exp": "2021/010161", "Plazo": "2022", "Importe": "5.073,38 euros (IVA excluido)", "Descripcion": "SUMINISTRO DE EQUIPAMIENTO AUDIOVISUAL PARA DIVERSOS ESPACIOS EN EL EDIFICIO RECTORADO. LOTES 2 Y 3. BASADO AM 19/46 ADHESIÓN CSUC"}, {"Num_ord": "3", "Num_exp": "2021/010161", "Plazo": "2022", "Importe": "1.035,38 euros (IVA excluido)", "Descripcion": "SUMINISTRO DE EQUIPAMIENTO AUDIOVISUAL PARA DIVERSOS ESPACIOS EN EL EDIFICIO RECTORADO. LOTES 2 Y 3"}, {"Num_ord": "4", "Num_exp": "2018/000550", "Plazo": "2022/2023/2024", "Importe": "2.255,54 euros (IVA excluido)", "Descripcion": "Suministro mediante arrendamiento sin opción a compra de una red de desfibriladores semiautomáticos (DESA) en las instalaciones de la Universidad Complutense de Madrid"}, {"Num_ord": "5", "Num_exp": "2021/001217", "Plazo": "Hasta finalización del contrato", "Importe": "INCREMENTO EN PRECIOS UNITARIOS, SIN INCREMENTO EN EL PRECIO DEL CONTRATO", "Descripcion": "SUMINISTRO E INSTALACIÓN DE EXTINTORES, POR HABER SUPERADO LA VIDA ÚTIL, EN DIVERSOS CENTROS DE LA UNIVERSIDAD COMPLUTENSE DE MADRID"}, {"Num_ord": "6", "Num_exp": "2018/000362", "Plazo": "2022", "Importe": "35.822,65 euros (IVA excluido)", "Descripcion": "Servicio de escuela deportiva de verano infantil y juvenil para el periodo vacacional de los años 2019, 2020 y 2021, y la escuela de invierno  de natación y judo  dirigidas a la comunidad universitaria de la UCM para los cursos académicos 2019/2020 y 2020/2021, Lote 1"}, {"Num_ord": "7", "Num_exp": "2021/005563", "Plazo": "2022", "Importe": "36.677,45 euros (IVA excluido)", "Descripcion": "BASADO EN EL AM 19/46 (ADHESIÓN AL CSUC) DE SUMINISTRO DE EQUIPAMIENTO AUDIOVISUAL PARA AULAS DE APRENDIZAJE ACTIVO. LOTE 1"}, {"Num_ord": "8", "Num_exp": "2018/000550", "Plazo": "2022/2023/2024", "Importe": "2.422,61 euros (IVA excluido)", "Descripcion": "Suministro mediante arrendamiento sin opción a compra de una red de desfibriladores semiautomáticos (DESA) en las instalaciones de la Universidad Complutense de Madrid"}, {"Num_ord": "9", "Num_exp": "2021/002571", "Plazo": "2022/2023", "Importe": "40.000.00 euros (IVA excluido)", "Descripcion": "Servicio de transporte en autobús para la realización de prácticas de campo de profesores y alumnos de diversos centros de la Universidad Complutense de Madrid (LOTE 2)"}, {"Num_ord": "10", "Num_exp": "2019/000089", "Plazo": "2022/2023", "Importe": "9.000,00 euros (IVA excluido)", "Descripcion": "Soporte técnico sobre las Plataformas GEA en la Universidad Complutense de Madrid"}, {"Num_ord": "11", "Num_exp": "2018/000531", "Plazo": "2022/2023", "Importe": "8.500,00 euros (IVA excluido)", "Descripcion": "Servicio de realización de pruebas analíticas al personal de la Universidad Complutense de Madrid"}, {"Num_ord": "12", "Num_exp": "2019/001269", "Plazo": "2022/2023/2024", "Importe": "3.538,93 euros al mes (IVA excluido)", "Descripcion": "SERVICIO DE LIMPIEZA, REPOSICIÓN Y MANTENIMIENTO DE RECIPIENTES HIGIÉNICO- SANTIARIOS, BACTERIOSTÁTICOS Y GESTIÓN DE RESIDUOS EN LOS EDIFICIOS DE LA UNIVERSIDAD COMPLUTENSE DE MADRID. LOTE 1- Residencia Profesores"}, {"Num_ord": "13", "Num_exp": "2018/000320", "Plazo": "2022", "Importe": "15.966,00 euros (IVA excluido)", "Descripcion": "Servicio de vigilancia privada y seguridad en los edificios, y exteriores de estos de la Universidad Complutense de Madrid"}, {"Num_ord": "14", "Num_exp": "2021/002851", "Plazo": "2022/2023", "Importe": "1.199,25 euros (IVA excluido)", "Descripcion": "Suministro de agua mineral y vasos de papel para los Servicios Centrales de la Universidad Complutense de Madrid"}, {"Num_ord": "15", "Num_exp": "2019/000105", "Plazo": "2022/2023/2024", "Importe": "45.000,00 euros (IVA excluido)", "Descripcion": "Servicio de mantenimiento del sistema UXXI- Académico, proyecto GEA en la Universidad Complutense de Madrid"}], "2023": [{"Num_ord": "1", "Num_exp": "2023/00001", "Plazo": "Hasta finalización del contrato", "Importe": "2.073,33 euros (IVA excluido)", "Descripcion": "Suministro y distribución de sobres y papeletas de votación para las elecciones a rector en la Universidad Complutense de Madrid"}, {"Num_ord": "2", "Num_exp": "2021/004424", "Plazo": "Hasta finalización del contrato", "Importe": "20.661,20 euros (IVA excluido)", "Descripcion": "Servicio de mantenimiento de las instalaciones térmicas (climatización, calefacción, ventilación y productos de ACS) de diversos centros de la Universidad Complutense de Madrid. Lote 1 (actuaciones correctivas)"}, {"Num_ord": "3", "Num_exp": "2018/000362", "Plazo": "2023", "Importe": "13.268,27 euros (IVA excluido)", "Descripcion": "Servicio de escuela deportiva de verano infantil y juvenil para el periodo vacacional de los años 2019, 2020 y 2021, y la escuela de invierno  de natación y judo dirigidas a la comunidad universitaria de la UCM para los cursos académicos 2019/2020 y 2020/2021, Lote 1"}, {"Num_ord": "4", "Num_exp": "2021/001767", "Plazo": "Hasta finalización del contrato", "Importe": "47.613,28 euros (IVA excluido)", "Descripcion": "Mantenimiento soporte de la infraestructura de computación, red de almacenamiento y sistema central de respaldo y recuperación de datos de la Universidad Complutense de Madrid"}, {"Num_ord": "5", "Num_exp": "2020/001990", "Plazo": "Hasta finalización del contrato", "Importe": "12.566,58 euros (IVA excluido)", "Descripcion": "Servicio de soporte del centro de atención telefónica al usuario (CATUS) para la gestión de incidencias de los usuarios de los servicios informáticos en la Universidad Complutense de Madrid"}, {"Num_ord": "6", "Num_exp": "2021/001331", "Plazo": "Hasta finalización del contrato", "Importe": "42.441,55 euros (IVA excluido)", "Descripcion": "Servicio de almacenamiento en la nube para la Universidad Complutense de Madrid"}, {"Num_ord": "7", "Num_exp": "2018/000531", "Plazo": "2023", "Importe": "1.100,00 euros (IVA excluido)", "Descripcion": "Servicio de realización de pruebas analíticas al personal de la Universidad Complutense de Madrid"}], "2024": [{"Expediente": "2023/003902", "Descripcion": "SERVICIO DE MANTENIMIENTO Y CONSERVACIÓN DE LAS INSTALACIONES DE PROTECCIÓN CONTRA INCENDIOS DE LA UCM", "Tipo": "SERVICIOS", "Importe": "5383.33", "Unidad": "UNIDAD TECNICA DE MANTENIMIENTO E INSTALACIONES", "CIF": "B78124815"}], "2025": [{"Expediente": "2021/001611", "Descripcion": "servicio de mantenimiento y conservación de cabinas de filtración, cabinas de flujo laminar y cabinas de seguridad biológica para los departamentos de la Facultad de Ciencias Químicas de la Universidad Complutense de Madrid", "Tipo": "Servicios", "Importe": "751.41", "Unidad": "FACULTAD DE CIENCIAS QUÍMICAS", "CIF": "B63797559"}, {"Expediente": "2022/009005", "Descripcion": "servicio de contratación de las pólizas de seguros que necesita la Universidad Complutense de Madrid para cubrir las necesidades de  seguramiento de sus bienes y colectivos , Lote 9 - Seguro colectivo de accidentes estudiantes", "Tipo": "Servicios", "Importe": "2.774,82 (exento IVA)", "Unidad": "SERVICIO ACCIÓN SOCIAL", "CIF": "A28013050"}, {"Expediente": "2023/001836", "Descripcion": "servicio de contratación de los servicios de telefonía fija, telefonía móvil y enlaces de datos para la Universidad Complutense de Madrid", "Tipo": "Servicios", "Importe": "24086.56", "Unidad": "ADMIISTRACIÓN SERVICIOS INFORMÁTICOS", "CIF": "U56275456"}]};
+
+// ── Tipos de ejercicio ─────────────────────────────────────────
+// 'legacy': 2020/2021, 2022, 2023  →  Num_ord, Num_exp, Plazo/Anualidad, Importe(texto), Descripcion
+// 'new':    2024, 2025              →  Expediente, Descripcion, Tipo, Importe, Unidad, CIF
+function yearType(yr) {
+  return ['2024','2025'].includes(yr) ? 'new' : 'legacy';
+}
+
+// ── State ──────────────────────────────────────────────────────
+let activeYear = '2025';
+let searchQ = '';
+let sortCol = -1, sortDir = 1;
+let page = 1;
+let pageSize = parseInt(localStorage.getItem('modPageSize') || '25');
+
+// ── Helpers ────────────────────────────────────────────────────
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+function badgeTipo(t){
+  const tl = (t||'').toLowerCase().trim();
+  if(tl.includes('servic')) return `<span class="badge badge-servicios">${esc(t)}</span>`;
+  if(tl.includes('sumin')) return `<span class="badge badge-suministros">${esc(t)}</span>`;
+  if(tl.includes('obra')) return `<span class="badge badge-obras">${esc(t)}</span>`;
+  return esc(t);
+}
+
+// ── Columns ────────────────────────────────────────────────────
+function getCols(yr) {
+  if (yearType(yr) === 'new') return [
+    {k:'Expediente', label:'Expediente',         cl:'col-exp'},
+    {k:'Descripcion',label:'Objeto del contrato',cl:'col-desc'},
+    {k:'Tipo',       label:'Tipo',               cl:'col-tipo', render: r => badgeTipo(r.Tipo)},
+    {k:'Importe',    label:'Importe modificación',cl:'col-importe'},
+    {k:'Unidad',     label:'Unidad tramitadora', cl:'col-unidad'},
+    {k:'CIF',        label:'CIF adjudicatario',  cl:'col-cif'},
+  ];
+  // Legacy: distinguish 2020/2021 (has Anualidad) vs 2022/2023 (has Plazo)
+  const plazoLabel = yr === '2020/2021' ? 'Anualidad' : 'Plazo / inicio prestación';
+  const plazoKey   = yr === '2020/2021' ? 'Anualidad' : 'Plazo';
+  return [
+    {k:'Num_ord',    label:'Nº',                  cl:'col-num'},
+    {k:'Num_exp',    label:'Núm. expediente',     cl:'col-exp'},
+    {k:plazoKey,     label:plazoLabel,            cl:'col-plazo'},
+    {k:'Importe',    label:'Importe modificación',cl:'col-importe'},
+    {k:'Descripcion',label:'Descripción',         cl:'col-desc'},
+  ];
+}
+
+// ── Filter & sort ──────────────────────────────────────────────
+function getFiltered() {
+  let recs = DATA[activeYear] || [];
+  if (searchQ) {
+    const q = searchQ.toLowerCase();
+    recs = recs.filter(r => Object.values(r).some(v => String(v||'').toLowerCase().includes(q)));
+  }
+  if (sortCol >= 0) {
+    const cols = getCols(activeYear);
+    const k = cols[sortCol]?.k;
+    if (k) {
+      recs = [...recs].sort((a,b) => {
+        const av = a[k], bv = b[k];
+        const an = parseFloat(String(av).replace(/\./g,'').replace(',','.')),
+              bn = parseFloat(String(bv).replace(/\./g,'').replace(',','.'));
+        if (!isNaN(an) && !isNaN(bn)) return (an - bn) * sortDir;
+        return String(av||'').localeCompare(String(bv||''), 'es') * sortDir;
+      });
+    }
+  }
+  return recs;
+}
+
+// ── Pagination ─────────────────────────────────────────────────
+function totalPages(n){ return Math.max(1, Math.ceil(n / pageSize)); }
+function renderPagination(total) {
+  const tp = totalPages(total);
+  if (tp <= 1 && total <= pageSize) return '';
+  const start = (page-1)*pageSize+1, end = Math.min(page*pageSize, total);
+  let btns = '';
+  if (page > 1) {
+    btns += `<button class="page-btn" onclick="goPage(1)">«</button>`;
+    btns += `<button class="page-btn" onclick="goPage(${page-1})">‹</button>`;
+  }
+  let lo = Math.max(1, page-2), hi = Math.min(tp, page+2);
+  if (lo > 1) btns += `<span style="padding:0 4px;color:var(--gris-m);font-size:12px">…</span>`;
+  for (let i=lo; i<=hi; i++) btns += `<button class="page-btn${i===page?' active':''}" onclick="goPage(${i})">${i}</button>`;
+  if (hi < tp) btns += `<span style="padding:0 4px;color:var(--gris-m);font-size:12px">…</span>`;
+  if (page < tp) {
+    btns += `<button class="page-btn" onclick="goPage(${page+1})">›</button>`;
+    btns += `<button class="page-btn" onclick="goPage(${tp})">»</button>`;
+  }
+  return `<div class="pagination-wrap">
+    <span class="pagination-info">Mostrando <b>${start}–${end}</b> de <b>${total}</b> registros</span>
+    <div style="display:flex;align-items:center;gap:8px">
+      <select class="page-size-select" onchange="changePageSize(this.value)">
+        ${[10,25,50,100].map(n=>`<option value="${n}"${n===pageSize?' selected':''}>${n} / pág.</option>`).join('')}
+      </select>
+      <div class="pagination">${btns}</div>
+    </div>
+  </div>`;
+}
+function goPage(p) { page = p; renderMain(); }
+function changePageSize(n) { pageSize = parseInt(n); localStorage.setItem('modPageSize',n); page = 1; renderMain(); }
+
+// ── Render table ───────────────────────────────────────────────
+function renderTable(recs) {
+  const cols = getCols(activeYear);
+  const slice = recs.slice((page-1)*pageSize, page*pageSize);
+
+  let thead = '<thead><tr>';
+  cols.forEach((c, i) => {
+    let cls = '';
+    if (sortCol === i) cls = sortDir === 1 ? 'sorted-asc' : 'sorted-desc';
+    thead += `<th class="${cls}" onclick="doSort(${i})">${c.label} <span class="sort-icon"></span></th>`;
+  });
+  thead += '</tr></thead>';
+
+  let tbody = '<tbody>';
+  if (slice.length === 0) {
+    tbody += `<tr class="empty-row"><td colspan="${cols.length}">Sin resultados para la búsqueda actual</td></tr>`;
+  } else {
+    slice.forEach(r => {
+      tbody += '<tr>';
+      cols.forEach(c => {
+        const val = c.render ? c.render(r) : esc(r[c.k]);
+        tbody += `<td class="${c.cl||''}">${val||'—'}</td>`;
+      });
+      tbody += '</tr>';
+    });
+  }
+  tbody += '</tbody>';
+  return `<div class="tw"><table>${thead}${tbody}</table></div>` + renderPagination(recs.length);
+}
+
+// ── Year tabs ─────────────────────────────────────────────────
+function renderTabs() {
+  const years = Object.keys(DATA).sort((a,b) => {
+    const na = parseInt(b.split('/').pop()), nb = parseInt(a.split('/').pop());
+    return na - nb;
+  });
+  document.getElementById('yearTabs').innerHTML = years.map(y =>
+    `<button class="ytab${y===activeYear?' act':''}" onclick="setYear('${y}')">${y}</button>`
+  ).join('');
+}
+function setYear(y) {
+  activeYear = y; page = 1; sortCol = -1; sortDir = 1;
+  document.getElementById('searchInput').value = ''; searchQ = '';
+  renderTabs(); renderMain();
+}
+
+// ── Main render ───────────────────────────────────────────────
+function renderMain() {
+  const recs = getFiltered();
+  const tableHTML = renderTable(recs);
+  document.getElementById('mainContent').innerHTML = `
+    <div class="stats-bar">
+      <div class="stat-card">
+        <span class="stat-label">Modificaciones</span>
+        <span class="stat-value">${recs.length.toLocaleString('es-ES')}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Total registros en el ejercicio</span>
+        <span class="stat-value">${(DATA[activeYear]||[]).length.toLocaleString('es-ES')}</span>
+      </div>
+    </div>
+    <div class="sec-hdr">
+      <h2>Ejercicio ${activeYear}</h2>
+      <span class="sec-meta">${(DATA[activeYear]||[]).length} modificaciones de contratos</span>
+    </div>
+    ${tableHTML}`;
+}
+
+// ── Sort ──────────────────────────────────────────────────────
+function doSort(i) {
+  if (sortCol === i) sortDir *= -1; else { sortCol = i; sortDir = 1; }
+  page = 1; renderMain();
+}
+
+// ── Search ────────────────────────────────────────────────────
+function onSearch() {
+  searchQ = document.getElementById('searchInput').value.trim();
+  page = 1; renderMain();
+}
+
+// ── Export ────────────────────────────────────────────────────
+function getExportRows() {
+  const recs = DATA[activeYear] || [];
+  const cols = getCols(activeYear);
+  const headers = cols.map(c => c.label);
+  const rows = recs.map(r => cols.map(c => r[c.k] || ''));
+  return { headers, rows };
+}
+
+function downloadExcel() {
+  const {headers, rows} = getExportRows();
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!cols'] = headers.map((h,i) => {
+    let max = h.length;
+    rows.forEach(r => { const v = String(r[i]||''); if(v.length>max) max=v.length; });
+    return {wch: Math.min(max+2, 70)};
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `Modificados ${activeYear}`);
+  XLSX.writeFile(wb, `modificados_ucm_${activeYear.replace('/','_')}.xlsx`);
+}
+
+function downloadCSV() {
+  const {headers, rows} = getExportRows();
+  const lines = [headers, ...rows].map(row =>
+    row.map(v => {
+      const s = String(v||'');
+      return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g,'""')}"` : s;
+    }).join(',')
+  );
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `modificados_ucm_${activeYear.replace('/','_')}.csv`;
+  a.click();
+}
+
+// ── Init ──────────────────────────────────────────────────────
+renderTabs();
+renderMain();
+</script>
+</body>
+</html>
